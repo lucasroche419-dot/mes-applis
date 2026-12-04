@@ -86,6 +86,7 @@ textarea{min-height:70px}
 #sheet .in{background:#14171d;width:100%;max-width:640px;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));animation:up .22s ease-out}
 #sheet .sx{position:sticky;top:0;float:right;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:var(--card2);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;margin:-2px -6px 0 8px}
 .sesshd{display:flex;justify-content:space-between;align-items:center;gap:10px}.chrono{background:transparent;border:0;cursor:pointer;text-align:right;font:inherit;padding:4px 0}.chrono span{display:block;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--acc)}.chrono small{display:block;font-size:11px;color:var(--mute);font-weight:600}.chrono.pz span{color:var(--mute);animation:blink 1.2s steps(2) infinite}@keyframes blink{50%{opacity:.35}}
+.rmx{background:rgba(255,93,108,.12);color:var(--neg);border:0;border-radius:10px;padding:8px 10px;font:700 13px inherit;font-family:inherit;cursor:pointer;flex:none;min-height:38px}
 .btn.back{background:transparent;border:0;padding:6px 0;min-height:40px;color:var(--mute);font-weight:700}
 #sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 #sheet h3{margin:0 0 4px;font-size:20px}
@@ -336,16 +337,16 @@ function exOptions(sel){return allEx().map(e=>`<option value="${esc(e.id)}" ${e.
 function lastHint(id){const ex=exById(id);const l=S.gym.logs.filter(x=>x.ex===id).sort((a,b)=>b.d.localeCompare(a.d))[0];
  if(!l)return`Première fois sur cet exercice.`;return`${l.d===today()?"Aujourd'hui":'La dernière fois ('+dshort(l.d)+')'} : `+setsTxt(ex,l.sets)}
 function setRow(i,s){return`<div class="srow"><span>${i}</span><input name="w" inputmode="decimal" placeholder="kg" value="${s?esc(s.w):''}" aria-label="Poids série ${i}"><span>×</span><input name="r" inputmode="numeric" placeholder="reps" value="${s?esc(s.r):''}" aria-label="Répétitions série ${i}"><button type="button" class="sv" data-act="saveset" aria-label="Enregistrer la série ${i}">✓</button><button type="button" class="x" data-act="delset" aria-label="Retirer la série">×</button></div>`}
-const curSess=()=>S.gym.cur&&S.gym.cur.d===today()?S.gym.cur:null;
+function curSess(){const c=S.gym.cur;if(!c)return null;if(c.d!==today()&&!(c.t0&&Date.now()-c.t0<12*3600e3))return null;if(!c.id){c.id='s'+nid();S.gym.logs.forEach(l=>{if(!l.s&&l.d===c.d&&(!c.t0||true))l.s=c.id})}return c}
 function toast(h){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));background:#1f232c;border:1px solid #2a2f3a;color:#eef0f4;padding:12px 16px;border-radius:14px;z-index:40;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)';document.body.appendChild(t)}t.innerHTML=h;t.style.display='';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500)}
 function dur(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
 function durTxt(ms){const m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')}
 function elapsed(c){return c&&c.t0?((c.paused||Date.now())-c.t0-(c.acc||0)):0}
 function defEx(cur){const td=today();const t=cur.ex.find(([id])=>exById(id)&&!S.gym.logs.some(l=>l.d===td&&l.ex===id));if(t)return t[0];const l=S.gym.logs.slice().sort((a,b)=>b.d.localeCompare(a.d))[0];return l&&exById(l.ex)?l.ex:allEx()[0].id}
-function startSess(label,ex){S.gym.cur={d:today(),label:label||'Séance libre',ex:ex||[],t0:Date.now()};st.sx=null;st.pick=false;st.gsub='seance';save('gym')}
+function startSess(label,ex){S.gym.cur={id:'s'+nid(),d:today(),label:label||'Séance libre',ex:ex||[],t0:Date.now()};st.sx=null;st.pick=false;st.gsub='seance';save('gym')}
 function vSeance(){
  const td=today(),cur=curSess();
- if(!cur){const I=sessInfo(td);
+ if(!cur){const I={L:[]};
   let o=`<div class="card" style="text-align:center;padding:26px 18px"><div style="font-size:40px" aria-hidden="true">🏋️</div><b style="font-size:19px;display:block;margin-top:6px">Prêt pour ta séance ?</b><p class="small" style="margin:6px 0 16px">Le chrono démarre, puis tu choisis tes exercices un par un.</p><button class="btn p w" style="min-height:56px;font-size:17px" data-act="startsess">Débuter une séance</button><button class="btn w" style="margin-top:10px" data-act="gsub" data-k="prog">Suivre un programme</button></div>`;
   if(I.L.length)o+=`<div class="card it" style="border:0" data-act="sess" data-k="${td}"><div class="tx"><b>Déjà fait aujourd'hui</b><small>${I.L.length} exo${I.L.length>1?'s':''} · ${I.sets} séries · ${fmt(Math.round(I.vol),0)} kg</small></div><span class="small">›</span></div>`;
   return o}
@@ -368,30 +369,35 @@ function vSeance(){
   for(const[g,L]of Object.entries(groups))o+=`<div class="lbl" style="margin:14px 0 6px">${esc(g)}</div><div class="list">`+L.map(e=>{const done=S.gym.logs.some(l=>l.d===td&&l.ex===e.id);return`<div class="it" data-act="sx" data-k="${esc(e.id)}"><div class="tx"><b>${done?'✓ ':''}${esc(e.n)}</b><small>${esc(lastHint(e.id))}</small></div><span class="small">›</span></div>`}).join('')+`</div>`;
   return o+`<button class="btn w" style="margin-top:14px" data-act="newex">+ Créer un exercice perso</button>`}
  // overview
- const I=sessInfo(td);const todo=cur.ex.filter(([id])=>exById(id)&&!I.L.some(l=>l.ex===id));
+ const I=sessInfo(cur.id);const todo=cur.ex.filter(([id])=>exById(id)&&!I.L.some(l=>l.ex===id));
  let o=top;
  if(todo.length)o+=`<h2>Au programme</h2><div class="list">`+todo.map(([id,sc])=>`<div class="it" data-act="sx" data-k="${esc(id)}"><div class="tx"><b>${esc(exById(id).n)}</b><small>${esc(lastHint(id))}</small></div><b style="white-space:nowrap">${esc(sc)}</b></div>`).join('')+`</div>`;
- o+=`<h2>Fait pendant la séance</h2>`+(I.L.length?`<div class="list">`+I.L.map(l=>{const e=exById(l.ex);return`<div class="it" data-act="sx" data-k="${esc(l.ex)}"><div class="tx"><b>✓ ${esc(e?e.n:'Exercice')}</b><small>${l.sets.length} série${l.sets.length>1?'s':''} · ${esc(e?setsTxt(e,l.sets):'')}</small></div><span class="small">+ série</span></div>`}).join('')+`</div>`:`<div class="card empty" style="padding:16px"><b>Rien pour l'instant</b>Ajoute ton premier exercice.</div>`);
+ o+=`<h2>Fait pendant la séance</h2>`+(I.L.length?`<div class="list">`+I.L.map(l=>{const e=exById(l.ex);return`<div class="it" data-act="sx" data-k="${esc(l.ex)}"><div class="tx"><b>✓ ${esc(e?e.n:'Exercice')}</b><small>${l.sets.length} série${l.sets.length>1?'s':''} · ${esc(e?setsTxt(e,l.sets):'')} · touche pour ajouter une série</small></div><button class="rmx" data-act="dellog" data-id="${esc(l.id)}" aria-label="Retirer cet exercice de la séance">Retirer</button></div>`}).join('')+`</div>`:`<div class="card empty" style="padding:16px"><b>Rien pour l'instant</b>Ajoute ton premier exercice.</div>`);
  o+=`<button class="btn p w" style="margin-top:14px;min-height:54px" data-act="addexo">+ Ajouter un exercice</button>
  <button class="btn d w" style="margin-top:10px" data-act="endcur">Terminer la séance</button>`;
  return o;
 }
-function sessInfo(d){const L=S.gym.logs.filter(l=>l.d===d);let sets=0,vol=0;const B=bw()||75;for(const l of L){sets+=l.sets.length;const e=exById(l.ex);for(const s of l.sets)vol+=(e&&e.k==='bw'?B+(s.w||0):s.w)*s.r}return{L,sets,vol}}
+const sKey=l=>l.s||l.d;const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k);
+function sessMeta(k){return(S.gym.sess||[]).find(x=>x.id?x.id===k:x.d===k)}
+function sessKeys(){const ks=[...new Set(S.gym.logs.map(sKey))];const dOf=k=>{const l=S.gym.logs.find(x=>sKey(x)===k);return l?l.d:''};const tOf=k=>{const m=sessMeta(k);return m&&m.t0||0};return ks.map(k=>({k,d:dOf(k),t:tOf(k)})).sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t)}
+function sessInfo(d){const L=S.gym.logs.filter(l=>isDay(d)?(l.d===d&&(!l.s||st.tab==='agenda')):l.s===d);let sets=0,vol=0;const B=bw()||75;for(const l of L){sets+=l.sets.length;const e=exById(l.ex);for(const s of l.sets)vol+=(e&&e.k==='bw'?B+(s.w||0):s.w)*s.r}return{L,sets,vol}}
 function vHist(){
- const dates=[...new Set(S.gym.logs.map(l=>l.d))].sort().reverse();
- if(!dates.length)return`<div class="card empty"><b>Aucune séance notée</b>Note tes séries : l'appli calcule ton rang et ta progression.</div>`;
- return`<h2>Historique des séances</h2><div class="list">`+dates.slice(0,st.hist).map(d=>{const I=sessInfo(d);return`<div class="it" data-act="sess" data-k="${d}"><div class="dot" style="background:rgba(107,155,255,.16);color:var(--sav)">${+d.slice(8,10)}</div><div class="tx"><b>${fullDate(d)}</b><small>${new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long'})} · ${I.L.length} exo${I.L.length>1?'s':''} · ${I.sets} séries · ${fmt(Math.round(I.vol),0)} kg</small></div><span class="small" aria-hidden="true">›</span></div>`}).join('')+`</div>`+(dates.length>st.hist?`<button class="btn w" data-act="more">Afficher plus</button>`:'');
+ const K=sessKeys();
+ if(!K.length)return`<div class="card empty"><b>Aucune séance notée</b>Note tes séries : l'appli calcule ton rang et ta progression.</div>`;
+ const perDay={};K.forEach(x=>perDay[x.d]=(perDay[x.d]||0)+1);const seen={};
+ return`<h2>Historique des séances</h2><div class="list">`+K.slice(0,st.hist).map(x=>{const d=x.d,I=sessInfo(x.k),M=sessMeta(x.k);const n=perDay[d]-(seen[d]=(seen[d]||0)+1)+1;
+  return`<div class="it" data-act="sess" data-k="${esc(x.k)}"><div class="dot" style="background:rgba(107,155,255,.16);color:var(--sav)">${+d.slice(8,10)}</div><div class="tx"><b>${fullDate(d)}${perDay[d]>1?' · séance '+n:''}</b><small>${M&&M.label?esc(M.label)+' · ':''}${I.L.length} exo${I.L.length>1?'s':''} · ${I.sets} séries${M&&M.dur?' · '+durTxt(M.dur):''}</small></div><span class="small" aria-hidden="true">›</span></div>`}).join('')+`</div>`+(K.length>st.hist?`<button class="btn w" style="margin-top:10px" data-act="more">Voir plus</button>`:'');
 }
-function sessDetail(d){const I=sessInfo(d);if(!I.L.length){close();render();return}
- const SS=(S.gym.sess||[]).find(x=>x.d===d);let h=`<div class="grab"></div><h3>Séance du ${fullDate(d)}</h3><div class="small" style="text-transform:capitalize">${dayName(d)}${SS?' · '+esc(SS.label)+' · '+durTxt(SS.dur):''}</div>
+function sessDetail(k){const I=sessInfo(k);if(!I.L.length){close();render();return}const d=I.L[0].d;
+ const SS=sessMeta(k);let h=`<div class="grab"></div><h3>Séance du ${fullDate(d)}</h3><div class="small" style="text-transform:capitalize">${dayName(d)}${SS?' · '+esc(SS.label)+' · '+durTxt(SS.dur):''}</div>
  <div class="kv" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px"><div><span>Exercices</span><b>${I.L.length}</b></div><div><span>Séries</span><b>${I.sets}</b></div><div><span>Volume</span><b>${fmt(Math.round(I.vol),0)} kg</b></div></div>`;
  for(const l of I.L){const e=exById(l.ex);let bi=0;l.sets.forEach((s,i)=>{if(e1(s.w,s.r)>e1(l.sets[bi].w,l.sets[bi].r))bi=i});
   h+=`<div class="card" style="background:var(--card2);margin:10px 0 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(e?e.n:'Exercice supprimé')}</b><span class="small">${l.sets.length} série${l.sets.length>1?'s':''}</span></div>`+
   l.sets.map((s,i)=>`<div class="cat" style="grid-template-columns:70px minmax(0,1fr) auto;padding:4px 0"><span class="small">Série ${i+1}</span><b>${e&&e.k==='bw'?(s.w?'+'+fmt(s.w)+' kg × ':'')+s.r+' reps':fmt(s.w)+' kg × '+s.r}</b>${i===bi&&l.sets.length>1?'<span class="small pos">meilleure</span>':'<span></span>'}</div>`).join('')+
-  `<button class="btn d" style="min-height:38px;padding:6px 12px;margin-top:8px;font-size:14px" data-act="dellog" data-id="${esc(l.id)}" data-sess="${d}">Supprimer cet exercice</button></div>`}
+  `<button class="btn d" style="min-height:38px;padding:6px 12px;margin-top:8px;font-size:14px" data-act="dellog" data-id="${esc(l.id)}" data-sess="${esc(k)}">Supprimer cet exercice</button></div>`}
  open(h);
 }
-function logSets(id,d,sets){const l=S.gym.logs.find(x=>x.ex===id&&x.d===d);if(l)l.sets.push(...sets);else S.gym.logs.push({id:nid(),d,ex:id,sets});save('gym')}
+function logSets(id,d,sets){const c=curSess(),sid=c?c.id:null;const l=S.gym.logs.find(x=>x.ex===id&&(sid?x.s===sid:(!x.s&&x.d===d)));if(l)l.sets.push(...sets);else S.gym.logs.push({id:nid(),d:c?c.d:d,ex:id,sets,...(sid?{s:sid}:{})});save('gym')}
 function rankUp(b,a){return a&&(!b||a.rank>b.rank)?`Enregistré. ${b?'Nouveau rang':'Ton rang'} : <b style="color:${RANKS[a.rank][1]}">${RANKS[a.rank][0]}</b>`:''}
 function vProg(){
  const tg=`<div class="seg" style="margin-bottom:10px"><input type="radio" name="ps" id="ps1" ${st.psub==='hist'?'checked':''} data-act="psub" data-k="hist"><label for="ps1">Historique</label><input type="radio" name="ps" id="ps2" ${st.psub==='prog'?'checked':''} data-act="psub" data-k="prog"><label for="ps2">Programmes</label></div>`;
@@ -542,7 +548,7 @@ function exDetail(id){const s=exStats(id),e=exById(id);if(!e){close();return}con
   <div class="sum" style="height:90px">${ms.map((x,i)=>`<div><b>${cs[i]||''}</b><i style="height:${cs[i]/mx*70}%;background:${x===m?'var(--acc)':'color-mix(in srgb,var(--acc) 40%,transparent)'}"></i><span>${mShort(x)}</span></div>`).join('')}</div>`;
   if(inM.length){charts.exm=inM;h+=`<div class="lbl" style="margin-top:12px">Évolution en ${monthName(m)} · ${yl}</div><div class="chart" style="height:150px" data-chart="exm" data-c="#ff6b4a"></div>`}
   else h+=`<div class="hint">Pas fait en ${monthName(m)}.</div>`;
-  h+=`<h2>Historique</h2><div class="list" style="background:var(--card2)">`+s.logs.slice().reverse().map(l=>`<div class="it" data-act="sess" data-k="${l.d}"><div class="tx"><b>${fullDate(l.d)}</b><small>${l.sets.length} séries · ${setsTxt(e,l.sets)}</small></div></div>`).join('')+`</div>`}
+  h+=`<h2>Historique</h2><div class="list" style="background:var(--card2)">`+s.logs.slice().reverse().map(l=>`<div class="it" data-act="sess" data-k="${esc(sKey(l))}"><div class="tx"><b>${fullDate(l.d)}</b><small>${l.sets.length} séries · ${setsTxt(e,l.sets)}</small></div></div>`).join('')+`</div>`}
  else h+=`<div class="hint">Pas encore de série notée.</div>`;
  h+=`<div class="acts">${e.custom?`<button class="btn d" data-act="delex" data-k="${esc(id)}">Supprimer l'exercice</button>`:''}<button class="btn p" data-act="pickex" data-k="${esc(id)}" data-go="1">Noter une séance</button></div>`;
  open(h);drawCharts();
@@ -578,8 +584,9 @@ document.addEventListener('click',e=>{
  else if(a==='bsub'){st.bsub=k;render()}
  else if(a==='prog'){st.prog=+k;render()}
  else if(a==='startprog'){st.psub='prog';const [pi,vi]=k.split('|').map(Number);const P=PROG[pi],v=P.v[vi];startSess(P.n+' · '+v.n,v.ex);render();window.scrollTo(0,0)}
- else if(a==='endcur'){if(!confirmTap(b))return;const cur=curSess();const ms=elapsed(cur);const I=sessInfo(today());
-  if(cur&&I.L.length){S.gym.sess=(S.gym.sess||[]).filter(x=>x.d!==cur.d);S.gym.sess.push({d:cur.d,label:cur.label,dur:ms})}
+ else if(a==='endcur'){if(!confirmTap(b))return;const cur=curSess();const ms=elapsed(cur);const I=cur?sessInfo(cur.id):{L:[],sets:0,vol:0};
+  if(cur&&I.L.length){S.gym.sess=(S.gym.sess||[]).filter(x=>x.id!==cur.id);S.gym.sess.push({id:cur.id,d:cur.d,label:cur.label,dur:ms,t0:cur.t0})}
+  if(cur&&!I.L.length){S.gym.cur=null;st.sx=null;save('gym');render();armed=null;return}
   S.gym.cur=null;st.sx=null;st.pick=false;save('gym');render();armed=null;
   open(`<div class="grab"></div><h3>Séance terminée 💪</h3><div class="small">${esc(cur?cur.label:'')}</div><div class="kv" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px"><div><span>Durée</span><b>${durTxt(ms)}</b></div><div><span>Exercices</span><b>${I.L.length}</b></div><div><span>Séries</span><b>${I.sets}</b></div><div><span>Volume</span><b>${fmt(Math.round(I.vol),0)} kg</b></div></div><div class="acts"><button class="btn p w" data-act="close">OK</button></div>`)}
  else if(a==='exm'){st.exm=addM(st.exm,+k);exDetail(id)}
