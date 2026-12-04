@@ -663,7 +663,9 @@ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.sta
 if(!standalone&&(document.fullscreenEnabled||document.webkitFullscreenEnabled))$('#fsbtn').style.display='';
 ASK=!S[KEYS[0]].cleanAsked&&KEYS.some(hasData);route();setSync('local');
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){const hadSW=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW||document.getElementById('updbar'))return;const d=document.createElement('button');d.id='updbar';d.textContent='Nouvelle version disponible · toucher pour mettre à jour';d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:50;background:#ff6b4a;color:#1a0d08;border:0;border-radius:14px;padding:14px;font:700 15px Manrope,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)';d.onclick=()=>location.reload();document.body.appendChild(d)})}
 }
 </script>
 </body>
