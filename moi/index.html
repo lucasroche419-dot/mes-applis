@@ -90,6 +90,7 @@ textarea{min-height:70px}
 body.resting #view{padding-bottom:90px}
 #restbar{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:15;background:#1f232c;border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 #restbar b{font-size:24px;font-variant-numeric:tabular-nums;color:var(--sav);min-width:62px}#restbar .lb{font-size:12px;color:var(--mute);flex:1;line-height:1.2}#restbar button{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 10px;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer;min-height:38px}#restbar.go{border-color:var(--pos)}#restbar.go b{color:var(--pos)}
+.cxl{display:block;background:transparent;border:0;padding:8px 0 0;color:var(--neg);font:700 13px Manrope,system-ui,sans-serif;cursor:pointer;min-height:34px}
 .rmx{background:rgba(255,93,108,.12);color:var(--neg);border:0;border-radius:10px;padding:8px 10px;font:700 13px inherit;font-family:inherit;cursor:pointer;flex:none;min-height:38px}
 .btn.back{background:transparent;border:0;padding:6px 0;min-height:40px;color:var(--mute);font-weight:700}
 #sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
@@ -367,7 +368,7 @@ function vSeance(){
   if(I.L.length)o+=`<div class="card it" style="border:0" data-act="sess" data-k="${td}"><div class="tx"><b>Déjà fait aujourd'hui</b><small>${I.L.length} exo${I.L.length>1?'s':''} · ${I.sets} séries · ${fmt(Math.round(I.vol),0)} kg</small></div><span class="small">›</span></div>`;
   return o}
  if(!cur.t0)cur.t0=Date.now();
- const top=`<div class="card sesshd"><div><div class="lbl">Séance en cours</div><b style="font-size:17px">${esc(cur.label)}</b></div><button class="chrono${cur.paused?' pz':''}" id="chrono" data-act="pause" aria-label="${cur.paused?'Reprendre le chrono':'Mettre le chrono en pause'}"><span id="chv">${dur(elapsed(cur))}</span><small>${cur.paused?'▶ Pause · touche pour reprendre':'⏸ Touche pour pause'}</small></button></div>`;
+ const top=`<div class="card sesshd"><div><div class="lbl">Séance en cours</div><b style="font-size:17px">${esc(cur.label)}</b><button class="cxl" data-act="cancelsess">✕ Annuler la séance</button></div><button class="chrono${cur.paused?' pz':''}" id="chrono" data-act="pause" aria-label="${cur.paused?'Reprendre le chrono':'Mettre le chrono en pause'}"><span id="chv">${dur(elapsed(cur))}</span><small>${cur.paused?'▶ Pause · touche pour reprendre':'⏸ Touche pour pause'}</small></button></div>`;
  // exercise entry
  if(st.sx){const ex=exById(st.sx);if(ex){const tg=cur.ex.find(x=>x[0]===ex.id);
   return top+`<button class="btn back" data-act="sxback">‹ Retour à la séance</button>
@@ -597,6 +598,7 @@ document.addEventListener('click',e=>{
  else if(a==='delset'){const r=b.closest('.srow');const box=r.parentNode;r.remove();box.querySelectorAll('.srow').forEach((x,i)=>x.firstElementChild.textContent=i+1)}
  else if(a==='dellog'){if(!confirmTap(b))return;S.gym.logs=S.gym.logs.filter(l=>l.id!==id);save('gym');render();if(b.dataset.sess){armed=null;sessDetail(b.dataset.sess)}}
  else if(a==='sess'){sessDetail(k)}
+ else if(a==='cancelsess'){if(!confirmTap(b))return;armed=null;const c=S.gym.cur;if(c){S.gym.logs=S.gym.logs.filter(l=>!(c.id&&l.s===c.id));S.gym.sess=(S.gym.sess||[]).filter(x=>x.id!==c.id)}S.gym.cur=null;st.sx=null;st.pick=false;save('gym');render();window.scrollTo(0,0);toast('Séance annulée')}
  else if(a==='delsess'){if(!confirmTap(b))return;armed=null;const ids=new Set(sessInfo(k).L.map(l=>l.id));S.gym.logs=S.gym.logs.filter(l=>!ids.has(l.id));S.gym.sess=(S.gym.sess||[]).filter(x=>x!==sessMeta(k));const c=S.gym.cur;if(c&&c.id===k){S.gym.cur=null;st.sx=null}save('gym');close();render();toast('Séance supprimée')}
  else if(a==='more'){st.hist+=12;$('#hist').innerHTML=vHist()}
  else if(a==='bsub'){st.bsub=k;render()}
