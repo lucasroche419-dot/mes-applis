@@ -395,6 +395,7 @@ function sessDetail(k){const I=sessInfo(k);if(!I.L.length){close();render();retu
   h+=`<div class="card" style="background:var(--card2);margin:10px 0 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(e?e.n:'Exercice supprimé')}</b><span class="small">${l.sets.length} série${l.sets.length>1?'s':''}</span></div>`+
   l.sets.map((s,i)=>`<div class="cat" style="grid-template-columns:70px minmax(0,1fr) auto;padding:4px 0"><span class="small">Série ${i+1}</span><b>${e&&e.k==='bw'?(s.w?'+'+fmt(s.w)+' kg × ':'')+s.r+' reps':fmt(s.w)+' kg × '+s.r}</b>${i===bi&&l.sets.length>1?'<span class="small pos">meilleure</span>':'<span></span>'}</div>`).join('')+
   `<button class="btn d" style="min-height:38px;padding:6px 12px;margin-top:8px;font-size:14px" data-act="dellog" data-id="${esc(l.id)}" data-sess="${esc(k)}">Supprimer cet exercice</button></div>`}
+ h+=`<button class="btn d w" style="margin-top:16px" data-act="delsess" data-k="${esc(k)}">Supprimer toute la séance</button>`;
  open(h);
 }
 function logSets(id,d,sets){const c=curSess(),sid=c?c.id:null;const l=S.gym.logs.find(x=>x.ex===id&&(sid?x.s===sid:(!x.s&&x.d===d)));if(l)l.sets.push(...sets);else S.gym.logs.push({id:nid(),d:c?c.d:d,ex:id,sets,...(sid?{s:sid}:{})});save('gym')}
@@ -580,6 +581,7 @@ document.addEventListener('click',e=>{
  else if(a==='delset'){const r=b.closest('.srow');const box=r.parentNode;r.remove();box.querySelectorAll('.srow').forEach((x,i)=>x.firstElementChild.textContent=i+1)}
  else if(a==='dellog'){if(!confirmTap(b))return;S.gym.logs=S.gym.logs.filter(l=>l.id!==id);save('gym');render();if(b.dataset.sess){armed=null;sessDetail(b.dataset.sess)}}
  else if(a==='sess'){sessDetail(k)}
+ else if(a==='delsess'){if(!confirmTap(b))return;armed=null;const ids=new Set(sessInfo(k).L.map(l=>l.id));S.gym.logs=S.gym.logs.filter(l=>!ids.has(l.id));S.gym.sess=(S.gym.sess||[]).filter(x=>x!==sessMeta(k));const c=S.gym.cur;if(c&&c.id===k){S.gym.cur=null;st.sx=null}save('gym');close();render();toast('Séance supprimée')}
  else if(a==='more'){st.hist+=12;$('#hist').innerHTML=vHist()}
  else if(a==='bsub'){st.bsub=k;render()}
  else if(a==='prog'){st.prog=+k;render()}
