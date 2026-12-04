@@ -375,7 +375,7 @@ function vSeance(){
   <label class="f" for="sxs" style="margin-top:0">Exercice</label><select id="sxs" data-act="sxsel">${exOptions(ex.id)}</select><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px"><button type="button" class="btn back" style="padding:0" data-act="newex">+ Exercice perso</button>${rkB(exStats(ex.id)?exStats(ex.id).rank:null)}</div>
   ${tg?`<div class="hint" style="background:rgba(255,107,74,.12)">Objectif : <b>${esc(tg[1])}</b></div>`:''}
   <div class="hint" id="lh">${esc(lastHint(ex.id))}</div>
-  <div class="sets" id="sets"><div class="small" style="margin-top:12px">${ex.k==='bw'?'Lest en kg (vide si sans lest) × répétitions':'Poids en kg × répétitions'} · ✓ enregistre la série et lance le repos</div>${lastSets(ex.id)?'<div class="small" style="color:var(--sav);margin-top:4px">Prérempli avec ta dernière fois : modifie si besoin, puis ✓</div>':''}${prefRows(ex.id)}</div>
+  <div class="sets" id="sets"><div class="small" style="margin-top:12px">${ex.k==='bw'?'Lest en kg (vide si sans lest) × répétitions':'Poids en kg × répétitions'} · ✓ enregistre la série tout de suite</div>${lastSets(ex.id)?'<div class="small" style="color:var(--sav);margin-top:4px">Prérempli avec ta dernière fois : modifie si besoin, puis ✓</div>':''}${prefRows(ex.id)}</div>
   <button type="button" class="btn w" style="margin-top:8px" data-act="addset">+ Série</button>
   <button class="btn p w" style="margin-top:12px;min-height:54px">Valider l'exercice</button></form>`}st.sx=null}
  // picker
@@ -610,7 +610,7 @@ document.addEventListener('click',e=>{
  else if(a==='exm'){st.exm=addM(st.exm,+k);exDetail(id)}
  else if(a==='saveset'){const row=b.closest('.srow'),f=row.closest('form'),ex=exById(f.ex.value);const W=num(row.querySelector('[name=w]').value),r=parseInt(row.querySelector('[name=r]').value);
   if(!(r>0)||(ex.k!=='bw'&&!(W>=0))){$('#lh').textContent='Indique le poids et les répétitions de cette série.';return}
-  const set={w:isFinite(W)?W:0,r};const before=exStats(ex.id);logSets(ex.id,f.d.value||today(),[set]);row.classList.add('ok');row.classList.remove('pf');startRest();row.querySelectorAll('input').forEach(i=>i.readOnly=true);b.disabled=true;
+  const set={w:isFinite(W)?W:0,r};const before=exStats(ex.id);logSets(ex.id,f.d.value||today(),[set]);row.classList.add('ok');row.classList.remove('pf');row.querySelectorAll('input').forEach(i=>i.readOnly=true);b.disabled=true;
   $('#lh').innerHTML=rankUp(before,exStats(ex.id))||esc('Série enregistrée. '+lastHint(ex.id));const H=$('#hist');if(H)H.innerHTML=vHist();
   const rows=[...f.querySelectorAll('.srow')];if(rows[rows.length-1]===row){f.querySelector('[data-act=addset]').click()}}
  else if(a==='exdet'){st.exm=ymOf(today());exDetail(k)}
