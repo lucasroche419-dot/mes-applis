@@ -86,6 +86,10 @@ textarea{min-height:70px}
 #sheet .in{background:#14171d;width:100%;max-width:640px;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));animation:up .22s ease-out}
 #sheet .sx{position:sticky;top:0;float:right;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:var(--card2);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;margin:-2px -6px 0 8px}
 .sesshd{display:flex;justify-content:space-between;align-items:center;gap:10px}.chrono{background:transparent;border:0;cursor:pointer;text-align:right;font:inherit;padding:4px 0}.chrono span{display:block;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--acc)}.chrono small{display:block;font-size:11px;color:var(--mute);font-weight:600}.chrono.pz span{color:var(--mute);animation:blink 1.2s steps(2) infinite}@keyframes blink{50%{opacity:.35}}
+.srow.pf input{color:var(--mute);border-style:dashed}
+body.resting #view{padding-bottom:90px}
+#restbar{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:15;background:#1f232c;border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#restbar b{font-size:24px;font-variant-numeric:tabular-nums;color:var(--sav);min-width:62px}#restbar .lb{font-size:12px;color:var(--mute);flex:1;line-height:1.2}#restbar button{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 10px;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer;min-height:38px}#restbar.go{border-color:var(--pos)}#restbar.go b{color:var(--pos)}
 .rmx{background:rgba(255,93,108,.12);color:var(--neg);border:0;border-radius:10px;padding:8px 10px;font:700 13px inherit;font-family:inherit;cursor:pointer;flex:none;min-height:38px}
 .btn.back{background:transparent;border:0;padding:6px 0;min-height:40px;color:var(--mute);font-weight:700}
 #sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
@@ -336,13 +340,25 @@ function vSalle(){
 function exOptions(sel){return allEx().map(e=>`<option value="${esc(e.id)}" ${e.id===sel?'selected':''}>${esc(e.n)}</option>`).join('')}
 function lastHint(id){const ex=exById(id);const l=S.gym.logs.filter(x=>x.ex===id).sort((a,b)=>b.d.localeCompare(a.d))[0];
  if(!l)return`Première fois sur cet exercice.`;return`${l.d===today()?"Aujourd'hui":'La dernière fois ('+dshort(l.d)+')'} : `+setsTxt(ex,l.sets)}
-function setRow(i,s){return`<div class="srow"><span>${i}</span><input name="w" inputmode="decimal" placeholder="kg" value="${s?esc(s.w):''}" aria-label="Poids série ${i}"><span>×</span><input name="r" inputmode="numeric" placeholder="reps" value="${s?esc(s.r):''}" aria-label="Répétitions série ${i}"><button type="button" class="sv" data-act="saveset" aria-label="Enregistrer la série ${i}">✓</button><button type="button" class="x" data-act="delset" aria-label="Retirer la série">×</button></div>`}
+function setRow(i,s,pf){return`<div class="srow${pf?' pf':''}"><span>${i}</span><input name="w" inputmode="decimal" placeholder="kg" value="${s?esc(s.w):''}" aria-label="Poids série ${i}"><span>×</span><input name="r" inputmode="numeric" placeholder="reps" value="${s?esc(s.r):''}" aria-label="Répétitions série ${i}"><button type="button" class="sv" data-act="saveset" aria-label="Enregistrer la série ${i}">✓</button><button type="button" class="x" data-act="delset" aria-label="Retirer la série">×</button></div>`}
 function curSess(){const c=S.gym.cur;if(!c)return null;if(c.d!==today()&&!(c.t0&&Date.now()-c.t0<12*3600e3))return null;if(!c.id){c.id='s'+nid();S.gym.logs.forEach(l=>{if(!l.s&&l.d===c.d&&(!c.t0||true))l.s=c.id})}return c}
+let REST=null;
+function restBar(){let b=document.getElementById('restbar');document.body.classList.toggle('resting',!!REST);if(!REST){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='restbar';b.setAttribute('role','timer');document.body.appendChild(b);b.addEventListener('click',e=>{const x=e.target.closest('[data-r]');if(!x)return;const v=x.dataset.r;
+  if(v==='skip'){REST=null}else if(v==='+'){REST.end+=30000;REST.done=false}else{S.gym.rest=+v;save('gym');REST.end=REST.st+(+v)*1000;REST.done=false}restBar()})}
+ const left=REST.end-Date.now();const dft=S.gym.rest||90;
+ if(left<=0&&!REST.done){REST.done=true;try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}setTimeout(()=>{if(REST&&REST.done){REST=null;restBar()}},4000)}
+ b.className=REST.done?'go':'';
+ b.innerHTML=REST.done?`<b>0:00</b><span class="lb">C'est reparti 💪</span><button data-r="skip">OK</button>`:`<b>${dur(left+999)}</b><span class="lb">Repos<br>${[90,120,180].map(v=>`<u data-r="${v}" style="cursor:pointer;${v===dft?'color:var(--ink);font-weight:800':''}">${v===90?'1:30':v/60+':00'}</u>`).join(' · ')}</span><button data-r="+">+30 s</button><button data-r="skip">Passer</button>`}
+function startRest(){const now=Date.now();REST={st:now,end:now+(S.gym.rest||90)*1000,done:false};restBar()}
+setInterval(()=>{if(REST)restBar()},500);
 function toast(h){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));background:#1f232c;border:1px solid #2a2f3a;color:#eef0f4;padding:12px 16px;border-radius:14px;z-index:40;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)';document.body.appendChild(t)}t.innerHTML=h;t.style.display='';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500)}
 function dur(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
 function durTxt(ms){const m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')}
 function elapsed(c){return c&&c.t0?((c.paused||Date.now())-c.t0-(c.acc||0)):0}
 function defEx(cur){const td=today();const t=cur.ex.find(([id])=>exById(id)&&!S.gym.logs.some(l=>l.d===td&&l.ex===id));if(t)return t[0];const l=S.gym.logs.slice().sort((a,b)=>b.d.localeCompare(a.d))[0];return l&&exById(l.ex)?l.ex:allEx()[0].id}
+function lastSets(id){const c=curSess();const L=S.gym.logs.filter(l=>l.ex===id&&!(c&&l.s===c.id)).sort((a,b)=>b.d.localeCompare(a.d)||((sessMeta(sKey(b))||{}).t0||0)-((sessMeta(sKey(a))||{}).t0||0));return L.length?L[0].sets:null}
+function prefRows(id){const ls=lastSets(id);if(!ls)return setRow(1)+setRow(2)+setRow(3);const n=Math.max(3,ls.length);let h='';for(let i=0;i<n;i++)h+=setRow(i+1,ls[Math.min(i,ls.length-1)],1);return h}
 function startSess(label,ex){S.gym.cur={id:'s'+nid(),d:today(),label:label||'Séance libre',ex:ex||[],t0:Date.now()};st.sx=null;st.pick=false;st.gsub='seance';save('gym')}
 function vSeance(){
  const td=today(),cur=curSess();
@@ -359,7 +375,7 @@ function vSeance(){
   <label class="f" for="sxs" style="margin-top:0">Exercice</label><select id="sxs" data-act="sxsel">${exOptions(ex.id)}</select><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px"><button type="button" class="btn back" style="padding:0" data-act="newex">+ Exercice perso</button>${rkB(exStats(ex.id)?exStats(ex.id).rank:null)}</div>
   ${tg?`<div class="hint" style="background:rgba(255,107,74,.12)">Objectif : <b>${esc(tg[1])}</b></div>`:''}
   <div class="hint" id="lh">${esc(lastHint(ex.id))}</div>
-  <div class="sets" id="sets"><div class="small" style="margin-top:12px">${ex.k==='bw'?'Lest en kg (vide si sans lest) × répétitions':'Poids en kg × répétitions'} · ✓ enregistre la série tout de suite</div>${setRow(1)}${setRow(2)}${setRow(3)}</div>
+  <div class="sets" id="sets"><div class="small" style="margin-top:12px">${ex.k==='bw'?'Lest en kg (vide si sans lest) × répétitions':'Poids en kg × répétitions'} · ✓ enregistre la série et lance le repos</div>${lastSets(ex.id)?'<div class="small" style="color:var(--sav);margin-top:4px">Prérempli avec ta dernière fois : modifie si besoin, puis ✓</div>':''}${prefRows(ex.id)}</div>
   <button type="button" class="btn w" style="margin-top:8px" data-act="addset">+ Série</button>
   <button class="btn p w" style="margin-top:12px;min-height:54px">Valider l'exercice</button></form>`}st.sx=null}
  // picker
@@ -594,7 +610,7 @@ document.addEventListener('click',e=>{
  else if(a==='exm'){st.exm=addM(st.exm,+k);exDetail(id)}
  else if(a==='saveset'){const row=b.closest('.srow'),f=row.closest('form'),ex=exById(f.ex.value);const W=num(row.querySelector('[name=w]').value),r=parseInt(row.querySelector('[name=r]').value);
   if(!(r>0)||(ex.k!=='bw'&&!(W>=0))){$('#lh').textContent='Indique le poids et les répétitions de cette série.';return}
-  const set={w:isFinite(W)?W:0,r};const before=exStats(ex.id);logSets(ex.id,f.d.value||today(),[set]);row.classList.add('ok');row.querySelectorAll('input').forEach(i=>i.readOnly=true);b.disabled=true;
+  const set={w:isFinite(W)?W:0,r};const before=exStats(ex.id);logSets(ex.id,f.d.value||today(),[set]);row.classList.add('ok');row.classList.remove('pf');startRest();row.querySelectorAll('input').forEach(i=>i.readOnly=true);b.disabled=true;
   $('#lh').innerHTML=rankUp(before,exStats(ex.id))||esc('Série enregistrée. '+lastHint(ex.id));const H=$('#hist');if(H)H.innerHTML=vHist();
   const rows=[...f.querySelectorAll('.srow')];if(rows[rows.length-1]===row){f.querySelector('[data-act=addset]').click()}}
  else if(a==='exdet'){st.exm=ymOf(today());exDetail(k)}
@@ -633,6 +649,7 @@ document.addEventListener('change',e=>{
  if(t.dataset.act==='sxsel'){st.sx=t.value;render()}
 });
 document.addEventListener('input',e=>{const t=e.target;
+ {const r=t.closest&&t.closest('.srow.pf');if(r)r.classList.remove('pf')}
  if(t.id==='exq'){st.q=t.value;const pos=t.selectionStart;render();const n=$('#exq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}return}const lim={y:60,r:20,uc:100,m:1e6};
  if(t.dataset.sim){const k=t.dataset.sim,v=num(t.value);st.sim[k]=isFinite(v)?Math.min(v,lim[k]):0;$('#simout').innerHTML=simOut(st.sim.m,st.sim.y,st.sim.r);document.querySelectorAll('[data-act=simr]').forEach(c=>c.classList.toggle('on',+c.dataset.k===st.sim.r))}
  if(t.dataset.simav){const k=t.dataset.simav,v=num(t.value);st.simav[k]=isFinite(v)?Math.min(v,lim[k]):0;$('#simavout').innerHTML=simAvOut()}});
@@ -648,8 +665,8 @@ document.addEventListener('submit',e=>{
  else if(kind==='meas'){const v=num(F.get('v'));if(!(v>0))return;const d=F.get('d')||today();const arr=S.body.meas[st.meas]||(S.body.meas[st.meas]=[]);const i=arr.findIndex(x=>x.d===d);if(i>=0)arr[i].v=v;else arr.push({d,v});arr.sort((a,b)=>a.d.localeCompare(b.d));save('body');render()}
  else if(kind==='profile'){S.body.profile={name:(F.get('name')||'').trim(),h:num(F.get('h'))||'',age:parseInt(F.get('age'))||'',goal:F.get('goal')||''};save('body');close();render()}
  else if(kind==='log'){const ex=exById(f.ex.value);const sets=[];
-  f.querySelectorAll('.srow:not(.ok)').forEach(row=>{const W=num(row.querySelector('[name=w]').value),r=parseInt(row.querySelector('[name=r]').value);if(r>0&&(ex.k==='bw'||W>=0))sets.push({w:isFinite(W)?W:0,r})});
-  if(!sets.length){if(f.querySelector('.srow.ok')){st.sx=null;render();window.scrollTo(0,0);return}$('#lh').textContent='Remplis au moins une série (poids et répétitions).';return}
+  f.querySelectorAll('.srow:not(.ok):not(.pf)').forEach(row=>{const W=num(row.querySelector('[name=w]').value),r=parseInt(row.querySelector('[name=r]').value);if(r>0&&(ex.k==='bw'||W>=0))sets.push({w:isFinite(W)?W:0,r})});
+  if(!sets.length){if(f.querySelector('.srow.ok')){st.sx=null;render();window.scrollTo(0,0);return}$('#lh').textContent=f.querySelector('.srow.pf')?'Touche ✓ sur chaque série que tu as faite (ou modifie les chiffres).':'Remplis au moins une série (poids et répétitions).';return}
   const before=exStats(ex.id);logSets(ex.id,f.d.value||today(),sets);const after=exStats(ex.id);
   st.sx=null;st.pick=false;render();window.scrollTo(0,0);const ru=rankUp(before,after);if(ru)toast(ru)}
  else if(kind==='ex'){const id='c'+nid();S.gym.ex.push({id,n:F.get('n').trim(),m:[F.get('m')],k:F.get('k')});st.gex=id;if(curSess()){st.sx=id;st.pick=false}save('gym');close();render()}
